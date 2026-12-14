@@ -27,6 +27,6 @@ docker run --rm -p 8080:8080 portal-eventos-teste
 ## Próximos passos para deploy no DACOM
 
 1. O workflow já foi copiado para `.github/workflows/deploy.yml`.
-2. Cadastre os 3 secrets no GitHub (**Settings → Secrets and variables → Actions**): `HARBOR_USERNAME`, `HARBOR_PASSWORD` e `DACOM_DEPLOY_TOKEN`.
+2. Cadastre os 3 secrets no GitHub (**Settings → Secrets and variables → Actions → New Repository secrets**): `HARBOR_USERNAME`, `HARBOR_PASSWORD` e `DACOM_DEPLOY_TOKEN`.
 3. Confirme que `email.recebido.md` e `project.yaml` **não** serão commitados (já estão no `.gitignore`).
 4. Faça `git push` na branch `main` e acompanhe na aba **Actions**.
