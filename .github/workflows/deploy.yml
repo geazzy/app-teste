@@ -1,0 +1,68 @@
+# ==============================================================================
+# .github/workflows/deploy.yml
+# Pipeline de Deploy Automático — Infraestrutura DACOM / UTFPR-CM
+# Projeto: portal-eventos | URL: https://portal-eventos.dacom.cm.utfpr.edu.br
+#
+# Pré-requisitos no GitHub (Settings -> Secrets and variables -> Actions):
+#   - HARBOR_USERNAME    : <fornecido por e-mail>
+#   - HARBOR_PASSWORD    : <token fornecido por e-mail>
+#   - DACOM_DEPLOY_TOKEN : <token fornecido por e-mail>
+# ==============================================================================
+name: Deploy DACOM UTFPR
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-portal-eventos
+  cancel-in-progress: false
+
+env:
+  HARBOR_REGISTRY: harbor.dacom.cm.utfpr.edu.br
+  IMAGE_NAME: aluno-portal-eventos/webapp
+  DEPLOY_URL: https://deploy.dacom.cm.utfpr.edu.br/deploy/portal-eventos
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login no Harbor DACOM
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.HARBOR_REGISTRY }}
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_PASSWORD }}
+
+      - name: Build e Push da imagem Docker
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.HARBOR_REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+            ${{ env.HARBOR_REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Disparar rollout no Kubernetes DACOM
+        run: |
+          TAG="sha-${GITHUB_SHA}"
+          echo "Solicitando deploy de ${HARBOR_REGISTRY}/${IMAGE_NAME}:${TAG}..."
+          curl --silent --show-error --fail-with-body \
+            --max-time 210 \
+            -X POST "${DEPLOY_URL}" \
+            -H "Authorization: Bearer ${{ secrets.DACOM_DEPLOY_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"repository\":\"webapp\",\"tag\":\"${TAG}\",\"wait_seconds\":150}"
+          echo ""
+          echo "Deploy concluído! Acesse: https://portal-eventos.dacom.cm.utfpr.edu.br"

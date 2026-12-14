@@ -5,4 +5,4 @@ node_modules/
 # Contém credenciais (Harbor, token de deploy, senhas do MySQL) — nunca commitar!
 email.recebido.md
 project.yaml
-deploy.yml
+/deploy.yml

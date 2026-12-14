@@ -91,6 +91,15 @@ async function insertDatabaseCheck(message) {
       "INSERT INTO infra_checks (message, pod) VALUES (?, ?)",
       [cleanMessage, os.hostname()]
     );
+    // Mantém no máximo os últimos 100 registros para evitar enchimento do PVC
+    await conn.execute(`
+      DELETE FROM infra_checks
+      WHERE id NOT IN (
+        SELECT id FROM (
+          SELECT id FROM infra_checks ORDER BY id DESC LIMIT 100
+        ) AS recent
+      )
+    `);
     return { ok: true, id: result.insertId, message: cleanMessage, pod: os.hostname() };
   } finally {
     if (conn) {
@@ -102,11 +111,11 @@ async function insertDatabaseCheck(message) {
 async function checkNetwork() {
   const results = {};
 
-  // 1. CoreDNS interno (resolução do serviço mysql)
+  // 1. CoreDNS interno (resolução do serviço mysql — sem expor o IP interno)
   const mysqlHost = process.env.MYSQL_HOST || "mysql";
   try {
-    const resolved = await dns.lookup(mysqlHost);
-    results.internalDns = { ok: true, host: mysqlHost, address: resolved.address };
+    await dns.lookup(mysqlHost);
+    results.internalDns = { ok: true, host: mysqlHost, resolved: true };
   } catch (err) {
     results.internalDns = { ok: false, host: mysqlHost, error: err.code || err.message };
   }
