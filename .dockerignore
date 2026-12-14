@@ -1,0 +1,9 @@
+node_modules
+.git
+.github
+.env
+.env.*
+email.recebido.md
+project.yaml
+deploy.yml
+README.md

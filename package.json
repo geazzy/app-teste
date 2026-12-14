@@ -1,0 +1,16 @@
+{
+  "name": "portal-eventos-infra-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Webapp simples de teste para validar infraestrutura Kubernetes + MySQL do DACOM/UTFPR-CM",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.14.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
